@@ -8,6 +8,9 @@ Default assets dir: ./default-assets (放你的默认素材)
 import sys, os
 import urllib.request, urllib.error
 
+sys.path.insert(0, "/opt/hatch/skills/skill-creator/bin")
+from dynamic_credentials import add_surrogate_to_request, DynamicCredentialError
+
 CF_API_TOKEN = os.environ.get("CF_API_TOKEN", "your-cloudflare-api-token")
 
 API = "https://api.cloudflare.com"
@@ -36,7 +39,8 @@ def kv_put(key, data):
 
 
 def main():
-    assets_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/workspace/flappy-dot/assets")
+    assets_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "default-assets")
     for name in NAMES:
         path = os.path.join(assets_dir, name)
         if not os.path.exists(path):

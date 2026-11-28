@@ -426,7 +426,8 @@ const WALL_W = 74;
 let state = "title";   // title | playing | dead
 let birdY, birdV, walls, score, best, trail, frame;
 
-best = parseInt(localStorage.getItem("flappy-dot-best") || "0", 10);
+try { best = parseInt(localStorage.getItem("flappy-dot-best") || "0", 10); } catch (e) { best = 0; }
+if (isNaN(best)) best = 0;
 
 function gapSize() { return Math.max(170, H * 0.28); } // 大头需要稍宽的缝
 function spacing()  { return Math.max(250, W * 0.62); }
@@ -463,7 +464,7 @@ function startGame() {
 
 function die() {
   state = "dead";
-  if (score > best) { best = score; localStorage.setItem("flappy-dot-best", String(best)); }
+  if (score > best) { best = score; try { localStorage.setItem("flappy-dot-best", String(best)); } catch (e) {} }
   document.getElementById("final-score").textContent = score;
   document.getElementById("best-score").textContent = best;
   setTimeout(() => document.getElementById("gameover-screen").classList.remove("hidden"), 350);
