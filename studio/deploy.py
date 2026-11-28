@@ -24,7 +24,7 @@ API = "https://api.cloudflare.com"
 CRED = "custom.cloudflare"
 SCRIPT_NAME = "flappy-studio"
 ACCOUNT = os.environ.get("CF_ACCOUNT_ID", "your-cloudflare-account-id")
-KV_ID = "58037716eb554d34bf72641018ae3610"
+KV_ID = os.environ.get("CF_KV_NAMESPACE_ID", "58037716eb554d34bf72641018ae3610")
 PASS_FILE = ".studio-pass"
 
 

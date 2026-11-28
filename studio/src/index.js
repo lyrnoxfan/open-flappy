@@ -109,6 +109,17 @@ async function apiCreate(req) {
   if (!/^[a-z0-9-]{2,32}$/.test(slug)) return json({ error: "代号只能用小写字母、数字、横线（2-32位）" }, 400);
   if (await KV.get("v:" + slug)) return json({ error: "代号已存在，换一个" }, 409);
 
+  // 先校验全部上传文件的体积，再落库：旧逻辑先写版本记录、边写素材边校验，
+  // 一旦某个文件超限就只删了版本记录，已写入的素材会永久残留成孤儿（KV 泄漏）。
+  const uploads = [];
+  for (const [field, fname] of Object.entries(ASSET_FILES)) {
+    const f = form.get("file_" + field);
+    if (f && typeof f.arrayBuffer === "function" && f.size > 0) {
+      if (f.size > 4 * 1024 * 1024) return json({ error: fname + " 太大（超过 4MB）" }, 400);
+      uploads.push([fname, f]);
+    }
+  }
+
   const cfg = { slug, createdAt: Date.now() };
   for (const k of TEXT_FIELDS) {
     const v = String(form.get(k) || "").trim().slice(0, 80);
@@ -118,16 +129,16 @@ async function apiCreate(req) {
   cfg.accentNight = validHex(form.get("accentNight")) || "#ff8fb3";
   await KV.put("v:" + slug, JSON.stringify(cfg));
 
-  for (const [field, fname] of Object.entries(ASSET_FILES)) {
-    const f = form.get("file_" + field);
-    if (f && typeof f.arrayBuffer === "function" && f.size > 0) {
-      if (f.size > 4 * 1024 * 1024) {
-        await KV.delete("v:" + slug);
-        return json({ error: fname + " 太大（超过 4MB）" }, 400);
-      }
+  try {
+    for (const [fname, f] of uploads) {
       const buf = await f.arrayBuffer();
       await KV.put("a:" + slug + ":" + fname, buf);
     }
+  } catch (e) {
+    // 写素材中途失败：回滚版本记录与已写入的素材，避免留下半成品/孤儿。
+    try { await KV.delete("v:" + slug); } catch (_) {}
+    for (const [fname] of uploads) { try { await KV.delete("a:" + slug + ":" + fname); } catch (_) {} }
+    return json({ error: "上传素材失败，请重试" }, 500);
   }
   return json({ ok: true, url: "/g/" + slug + "/" });
 }

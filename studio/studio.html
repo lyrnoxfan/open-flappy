@@ -193,6 +193,7 @@ document.getElementById("btn-make").onclick = async () => {
     if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
     const url = location.origin + j.url;
     res.style.display = "block";
+    res.style.background = ""; res.style.borderColor = ""; // 复位：上一次失败留下的红色背景/边框不应延续到成功提示
     res.innerHTML = `✅ 生成成功！<br><a href="${j.url}" target="_blank">${url}</a><br><span class="hint">发给朋友整蛊吧</span>`;
     loadList();
   } catch (e) {
